@@ -1,0 +1,456 @@
+# =========================================================
+# CAESARCRYPT ELITE // WONDERFUL UNIQUE VERSION
+# Internship Ready - Advanced Features + Professional UI
+# Features:
+# 1. Classic Caesar Cipher Shift = 3
+# 2. Live Word + Character Counter
+# 3. Password Strength Meter
+# 4. Show / Hide Password
+# 5. Copy Encrypted + Decrypted
+# 6. Dark / Light Mode
+# 7. Secret History Panel
+# 8. Export Secret
+# =========================================================
+
+import tkinter as tk
+from tkinter import ttk, messagebox, scrolledtext, filedialog
+import datetime
+
+# =========================================================
+# Globals
+# =========================================================
+vault_passphrase = ""
+dark_mode = True
+
+# =========================================================
+# Caesar Shift
+# =========================================================
+def get_shift():
+    return 3
+
+
+# =========================================================
+# Encryption / Decryption
+# =========================================================
+def encrypt_text(message, shift):
+    encrypted = ""
+    for char in message:
+        if char.isalpha():
+            base = 65 if char.isupper() else 97
+            encrypted += chr((ord(char) - base + shift) % 26 + base)
+        else:
+            encrypted += char
+    return encrypted
+
+
+def decrypt_text(message, shift):
+    decrypted = ""
+    for char in message:
+        if char.isalpha():
+            base = 65 if char.isupper() else 97
+            decrypted += chr((ord(char) - base - shift) % 26 + base)
+        else:
+            decrypted += char
+    return decrypted
+
+
+# =========================================================
+# Live Counter
+# =========================================================
+def update_counter(event=None):
+    text = secret_entry.get("1.0", tk.END).strip()
+    words = len(text.split())
+    chars = len(text)
+    counter_label.config(text=f"Words: {words} | Characters: {chars}")
+
+
+# =========================================================
+# Password Strength
+# =========================================================
+def check_strength(event=None):
+    password = pass_entry.get()
+
+    if len(password) >= 8 and any(char.isdigit() for char in password):
+        strength_label.config(text="Password Strength: Strong", fg="lime")
+
+    elif len(password) >= 5:
+        strength_label.config(text="Password Strength: Medium", fg="orange")
+
+    else:
+        strength_label.config(text="Password Strength: Weak", fg="red")
+
+
+# =========================================================
+# Toggle Password
+# =========================================================
+def toggle_password():
+    if pass_entry.cget("show") == "*":
+        pass_entry.config(show="")
+    else:
+        pass_entry.config(show="*")
+
+
+# =========================================================
+# Theme Toggle
+# =========================================================
+def toggle_theme():
+    global dark_mode
+
+    if dark_mode:
+        root.config(bg="white")
+        title.config(bg="white", fg="black")
+        subtitle.config(bg="white", fg="gray")
+        dark_mode = False
+    else:
+        root.config(bg="#0b1020")
+        title.config(bg="#0b1020", fg="#c0d6ff")
+        subtitle.config(bg="#0b1020", fg="#94a3b8")
+        dark_mode = True
+
+
+# =========================================================
+# Generate Secret
+# =========================================================
+def create_secret():
+    global vault_passphrase
+
+    secret_text = secret_entry.get("1.0", tk.END).strip()
+    passphrase = pass_entry.get().strip()
+
+    if not secret_text:
+        messagebox.showwarning("Missing", "Enter your secret message.")
+        return
+
+    if not passphrase:
+        messagebox.showwarning("Missing", "Create passphrase.")
+        return
+
+    encrypted = encrypt_text(secret_text, get_shift())
+
+    secret_display.delete("1.0", tk.END)
+    secret_display.insert(
+        tk.END,
+        f"[ SECRET GENERATED ]\n"
+        f"Encryption: Classic Caesar Shift (3)\n"
+        f"Time: {datetime.datetime.now().strftime('%H:%M:%S')}\n\n"
+        f"{encrypted}"
+    )
+
+    vault_passphrase = passphrase
+
+    log_box.insert(
+        tk.END,
+        f"Secret Created at {datetime.datetime.now().strftime('%H:%M:%S')}\n"
+    )
+
+    history_box.insert(
+        tk.END,
+        f"{datetime.datetime.now().strftime('%H:%M:%S')} → {encrypted}\n"
+    )
+
+
+# =========================================================
+# Unlock Secret
+# =========================================================
+def unlock_secret():
+    encrypted_data = unlock_input.get("1.0", tk.END).strip()
+    entered_pass = unlock_pass_entry.get().strip()
+
+    if not encrypted_data:
+        messagebox.showwarning("Missing", "Paste encrypted message.")
+        return
+
+    if entered_pass != vault_passphrase:
+        messagebox.showerror("Denied", "Wrong passphrase.")
+        return
+
+    lines = encrypted_data.split("\n")
+    actual_message = lines[-1]
+
+    original = decrypt_text(actual_message, get_shift())
+
+    unlocked_display.delete("1.0", tk.END)
+    unlocked_display.insert(
+        tk.END,
+        f"[ SECRET UNLOCKED ]\n\n{original}"
+    )
+
+    log_box.insert(
+        tk.END,
+        f"Secret Unlocked at {datetime.datetime.now().strftime('%H:%M:%S')}\n"
+    )
+
+
+# =========================================================
+# Copy Functions
+# =========================================================
+def copy_secret():
+    root.clipboard_clear()
+    root.clipboard_append(secret_display.get("1.0", tk.END))
+    messagebox.showinfo("Copied", "Encrypted secret copied!")
+
+
+def copy_unlocked():
+    root.clipboard_clear()
+    root.clipboard_append(unlocked_display.get("1.0", tk.END))
+    messagebox.showinfo("Copied", "Unlocked secret copied!")
+
+
+# =========================================================
+# Export
+# =========================================================
+def export_secret():
+    content = secret_display.get("1.0", tk.END).strip()
+
+    if not content:
+        messagebox.showwarning("Empty", "No secret available.")
+        return
+
+    file = filedialog.asksaveasfilename(
+        defaultextension=".txt",
+        filetypes=[("Text Files", "*.txt")]
+    )
+
+    if file:
+        with open(file, "w") as f:
+            f.write(content)
+
+        messagebox.showinfo("Saved", "Secret file exported successfully.")
+
+
+# =========================================================
+# Reset
+# =========================================================
+def reset_system():
+    secret_entry.delete("1.0", tk.END)
+    secret_display.delete("1.0", tk.END)
+    unlock_input.delete("1.0", tk.END)
+    unlocked_display.delete("1.0", tk.END)
+
+    pass_entry.delete(0, tk.END)
+    unlock_pass_entry.delete(0, tk.END)
+
+    log_box.delete("1.0", tk.END)
+    history_box.delete("1.0", tk.END)
+
+    counter_label.config(text="Words: 0 | Characters: 0")
+
+
+# =========================================================
+# MAIN WINDOW
+# =========================================================
+root = tk.Tk()
+root.title("CaesarCrypt Elite")
+root.geometry("1600x980")
+root.config(bg="#0b1020")
+
+# =========================================================
+# Header
+# =========================================================
+title = tk.Label(
+    root,
+    text="🔐 CAESARCRYPT ELITE",
+    font=("Helvetica", 26, "bold"),
+    bg="#0b1020",
+    fg="#c0d6ff"
+)
+title.pack(pady=15)
+
+subtitle = tk.Label(
+    root,
+    text="Classic Shift = 3 • Elite Security Suite",
+    font=("Helvetica", 12),
+    bg="#0b1020",
+    fg="#94a3b8"
+)
+subtitle.pack()
+
+# =========================================================
+# Controls
+# =========================================================
+control_frame = tk.Frame(root, bg="#0b1020")
+control_frame.pack(pady=15)
+
+tk.Label(control_frame, text="Passphrase:", fg="white", bg="#0b1020").grid(row=0, column=0, padx=10)
+
+pass_entry = tk.Entry(control_frame, show="*", width=20)
+pass_entry.grid(row=0, column=1)
+pass_entry.bind("<KeyRelease>", check_strength)
+
+show_btn = tk.Button(control_frame, text="👁 Show/Hide", command=toggle_password,
+                     bg="#475569", fg="white")
+show_btn.grid(row=0, column=2, padx=10)
+
+strength_label = tk.Label(
+    control_frame,
+    text="Password Strength: Weak",
+    bg="#0b1020",
+    fg="red",
+    font=("Helvetica", 10, "bold")
+)
+strength_label.grid(row=1, column=1, pady=8)
+
+# =========================================================
+# Main Layout
+# =========================================================
+main_frame = tk.Frame(root, bg="#0b1020")
+main_frame.pack(fill="both", expand=True, pady=20)
+
+# ---------------- LEFT ----------------
+left = tk.Frame(main_frame, bg="#1e293b", bd=3, relief="groove")
+left.pack(side="left", fill="both", expand=True, padx=15)
+
+tk.Label(left, text="📝 SECRET GENERATOR",
+         font=("Helvetica", 18, "bold"),
+         bg="#1e293b", fg="#38bdf8").pack(pady=10)
+
+secret_entry = scrolledtext.ScrolledText(
+    left, width=55, height=8,
+    bg="#0f172a", fg="white",
+    insertbackground="white",
+    font=("Consolas", 12)
+)
+secret_entry.pack(pady=10)
+secret_entry.bind("<KeyRelease>", update_counter)
+
+counter_label = tk.Label(
+    left,
+    text="Words: 0 | Characters: 0",
+    bg="#1e293b",
+    fg="white"
+)
+counter_label.pack()
+
+tk.Button(left, text="Generate Secret",
+          command=create_secret,
+          bg="#2563eb", fg="white",
+          font=("Helvetica", 11, "bold"),
+          width=20).pack(pady=5)
+
+secret_display = scrolledtext.ScrolledText(
+    left, width=55, height=12,
+    bg="#0f172a", fg="#7dd3fc",
+    insertbackground="white",
+    font=("Consolas", 11, "bold")
+)
+secret_display.pack(pady=10)
+
+tk.Button(left, text="📋 Copy Secret", command=copy_secret,
+          bg="#14b8a6", fg="white").pack(pady=3)
+
+tk.Button(left, text="Export Secret File", command=export_secret,
+          bg="#475569", fg="white").pack(pady=3)
+
+# ---------------- RIGHT ----------------
+right = tk.Frame(main_frame, bg="#1e293b", bd=3, relief="groove")
+right.pack(side="right", fill="both", expand=True, padx=15)
+
+tk.Label(right, text="🔓 SECRET UNLOCKER",
+         font=("Helvetica", 18, "bold"),
+         bg="#1e293b", fg="#60a5fa").pack(pady=10)
+
+unlock_input = scrolledtext.ScrolledText(
+    right, width=55, height=8,
+    bg="#0f172a", fg="white",
+    insertbackground="white",
+    font=("Consolas", 12)
+)
+unlock_input.pack(pady=10)
+
+tk.Label(right, text="Enter Passphrase:",
+         bg="#1e293b", fg="white").pack()
+
+unlock_pass_entry = tk.Entry(right, show="*", width=25)
+unlock_pass_entry.pack(pady=5)
+
+tk.Button(right, text="Unlock Secret",
+          command=unlock_secret,
+          bg="#0ea5e9", fg="white",
+          font=("Helvetica", 11, "bold"),
+          width=20).pack(pady=5)
+
+unlocked_display = scrolledtext.ScrolledText(
+    right, width=55, height=12,
+    bg="#0f172a", fg="#bae6fd",
+    insertbackground="white",
+    font=("Consolas", 11, "bold")
+)
+unlocked_display.pack(pady=10)
+
+tk.Button(right, text="📋 Copy Unlocked", command=copy_unlocked,
+          bg="#14b8a6", fg="white").pack()
+
+# =========================================================
+# Theme Button
+# =========================================================
+theme_btn = tk.Button(
+    root,
+    text="🌗 Toggle Theme",
+    command=toggle_theme,
+    bg="#6366f1",
+    fg="white",
+    font=("Helvetica", 11, "bold")
+)
+theme_btn.pack(pady=5)
+
+# =========================================================
+# Security Console
+# =========================================================
+console_frame = tk.Frame(root, bg="#0b1020")
+console_frame.pack(fill="x", pady=10)
+
+tk.Label(console_frame,
+         text="📜 Security Console",
+         fg="#93c5fd",
+         bg="#0b1020",
+         font=("Helvetica", 12, "bold")).pack()
+
+log_box = scrolledtext.ScrolledText(
+    console_frame,
+    width=120,
+    height=5,
+    bg="#020617",
+    fg="white",
+    font=("Consolas", 10)
+)
+log_box.pack()
+
+# =========================================================
+# History Panel
+# =========================================================
+history_frame = tk.Frame(root, bg="#0b1020")
+history_frame.pack(fill="x", pady=10)
+
+tk.Label(history_frame,
+         text="🕘 Secret History",
+         bg="#0b1020",
+         fg="#facc15",
+         font=("Helvetica", 12, "bold")).pack()
+
+history_box = scrolledtext.ScrolledText(
+    history_frame,
+    width=120,
+    height=5,
+    bg="#111827",
+    fg="white",
+    font=("Consolas", 10)
+)
+history_box.pack()
+
+# =========================================================
+# Reset
+# =========================================================
+tk.Button(
+    root,
+    text="♻ RESET SYSTEM",
+    command=reset_system,
+    bg="#334155",
+    fg="white",
+    font=("Helvetica", 12, "bold"),
+    width=20
+).pack(pady=15)
+
+# =========================================================
+# Run
+# =========================================================
+root.mainloop()
